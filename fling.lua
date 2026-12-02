@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 
 local rotating = false
-local rotationSpeed = 100
+local rotationSpeed = 10000
 
 local connection
 
