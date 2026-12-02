@@ -2,70 +2,67 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local remote = Instance.new("RemoteEvent")
-remote.Name = "FlingEvent"
-remote.Parent = ReplicatedStorage
+local remote = ReplicatedStorage:FindFirstChild("FlingEvent")
 
+if not remote then
+    remote = Instance.new("RemoteEvent")
+    remote.Name = "FlingEvent"
+    remote.Parent = ReplicatedStorage
+end
+
+local cooldowns = {}
+
+local RANGE = 15
 local COOLDOWN = 3
-local RANGE = 12
-local POWER = 100
-local UPWARD_POWER = 45
+local MAX_POWER = 150
 
-local lastUse = {}
+remote.OnServerEvent:Connect(function(player, targetName, requestedPower)
+    if typeof(targetName) ~= "string" then return end
+    if typeof(requestedPower) ~= "number" then return end
 
-remote.OnServerEvent:Connect(function(player)
+    local power = math.clamp(requestedPower, 20, MAX_POWER)
+
     local now = os.clock()
-
-    if lastUse[player] and now - lastUse[player] < COOLDOWN then
+    if cooldowns[player] and now - cooldowns[player] < COOLDOWN then
         return
     end
 
     local character = player.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
-
     if not root then return end
 
-    local nearestPlayer = nil
-    local nearestDistance = RANGE
+    local target = Players:FindFirstChild(targetName)
+    if not target or target == player then return end
 
-    for _, target in ipairs(Players:GetPlayers()) do
-        if target ~= player then
-            local targetCharacter = target.Character
-            local targetRoot = targetCharacter
-                and targetCharacter:FindFirstChild("HumanoidRootPart")
-            local humanoid = targetCharacter
-                and targetCharacter:FindFirstChildOfClass("Humanoid")
+    local targetCharacter = target.Character
+    local targetRoot = targetCharacter
+        and targetCharacter:FindFirstChild("HumanoidRootPart")
+    local humanoid = targetCharacter
+        and targetCharacter:FindFirstChildOfClass("Humanoid")
 
-            if targetRoot and humanoid and humanoid.Health > 0 then
-                local distance = (targetRoot.Position - root.Position).Magnitude
-
-                if distance < nearestDistance then
-                    nearestDistance = distance
-                    nearestPlayer = target
-                end
-            end
-        end
+    if not targetRoot or not humanoid or humanoid.Health <= 0 then
+        return
     end
 
-    if not nearestPlayer then return end
+    if (targetRoot.Position - root.Position).Magnitude > RANGE then
+        return
+    end
 
-    local targetRoot = nearestPlayer.Character:FindFirstChild("HumanoidRootPart")
+    cooldowns[player] = now
+
     local direction = targetRoot.Position - root.Position
-
-    if direction.Magnitude == 0 then
+    if direction.Magnitude < 0.01 then
         direction = root.CFrame.LookVector
     else
         direction = direction.Unit
     end
 
-    lastUse[player] = now
-
     targetRoot:ApplyImpulse(
-        (direction * POWER + Vector3.new(0, UPWARD_POWER, 0))
+        (direction * power + Vector3.new(0, power * 0.4, 0))
         * targetRoot.AssemblyMass
     )
 end)
 
 Players.PlayerRemoving:Connect(function(player)
-    lastUse[player] = nil
+    cooldowns[player] = nil
 end)
