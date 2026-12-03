@@ -1,0 +1,93 @@
+
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+
+local ativo = false
+local cooldown = 0.5
+local contador = 0
+
+-- Interface
+local gui = Instance.new("ScreenGui")
+gui.Name = "AutoE"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(270, 210)
+frame.Position = UDim2.new(0.5, -135, 0.5, -105)
+frame.BackgroundColor3 = Color3.fromRGB(30, 32, 42)
+frame.Parent = gui
+
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local titulo = Instance.new("TextLabel")
+titulo.Size = UDim2.new(1, 0, 0, 40)
+titulo.Text = "AUTO E"
+titulo.TextColor3 = Color3.new(1, 1, 1)
+titulo.BackgroundTransparency = 1
+titulo.Font = Enum.Font.GothamBold
+titulo.TextSize = 20
+titulo.Parent = frame
+
+local botao = Instance.new("TextButton")
+botao.Size = UDim2.new(0.85, 0, 0, 45)
+botao.Position = UDim2.new(0.075, 0, 0, 55)
+botao.Text = "INICIAR"
+botao.BackgroundColor3 = Color3.fromRGB(35, 160, 90)
+botao.TextColor3 = Color3.new(1, 1, 1)
+botao.Font = Enum.Font.GothamBold
+botao.TextSize = 16
+botao.Parent = frame
+
+Instance.new("UICorner", botao).CornerRadius = UDim.new(0, 8)
+
+local entrada = Instance.new("TextBox")
+entrada.Size = UDim2.new(0.85, 0, 0, 35)
+entrada.Position = UDim2.new(0.075, 0, 0, 115)
+entrada.Text = "0.5"
+entrada.PlaceholderText = "Cooldown"
+entrada.BackgroundColor3 = Color3.fromRGB(50, 53, 65)
+entrada.TextColor3 = Color3.new(1, 1, 1)
+entrada.Font = Enum.Font.Gotham
+entrada.TextSize = 14
+entrada.Parent = frame
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, 0, 0, 30)
+status.Position = UDim2.new(0, 0, 0, 160)
+status.BackgroundTransparency = 1
+status.Text = "Ativações: 0"
+status.TextColor3 = Color3.new(1, 1, 1)
+status.Parent = frame
+
+local function executarE()
+    -- Substitua pelo código da ação
+    -- associada à tecla E no seu próprio jogo.
+    print("Interação E executada")
+end
+
+botao.Activated:Connect(function()
+    ativo = not ativo
+
+    if ativo then
+        botao.Text = "PARAR"
+        botao.BackgroundColor3 = Color3.fromRGB(190, 55, 55)
+
+        task.spawn(function()
+            while ativo do
+                executarE()
+                contador += 1
+                status.Text = "Ativações: " .. contador
+
+                local valor = tonumber(entrada.Text) or 0.5
+                cooldown = math.clamp(valor, 0.1, 10)
+
+                task.wait(cooldown)
+            end
+        end)
+    else
+        botao.Text = "INICIAR"
+        botao.BackgroundColor3 = Color3.fromRGB(35, 160, 90)
+    end
+end)
